@@ -2,42 +2,239 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Is that spot actually free: a parking confidence label before I drive there</title>
+  <title>Fewer wasted trips to full lots: a parking confidence label for Park+</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* Product deck: 16:9 landscape slides, one point per slide. check.sh prints it to report/report.pdf. */
+    /* Product deck: 16:9 landscape slides, one point each. check.sh prints it to report/report.pdf. */
     @page { size: 13.333in 7.5in; margin: 0; }
+    :root { --text: #0a1317; --text-2: #445564; --line: #dde3e9; --accent: #5e33d9; --soft: #eee9fc; --neg: #b3112e; --neg-soft: #fbe3e6; --pos: #0d7a24; --pos-soft: #dff2e3; --warn: #7a4a00; --warn-soft: #fff3d6; --blue: #1d4fb8; --blue-soft: #e7eefc; --today: #8a97a4; }
     * { box-sizing: border-box; }
-    body { margin: 0; font: 20px/1.4 Helvetica, Arial, sans-serif; color: #1c1e21; }
-    section { width: 13.333in; height: 7.5in; padding: 0.7in 0.8in; page-break-after: always; overflow: hidden;
-              display: flex; flex-direction: column; gap: 0.25in; }
+    body { margin: 0; font: 20px/1.45 Inter, Helvetica, Arial, sans-serif; color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    section { width: 13.333in; height: 7.5in; padding: 0.65in 0.8in 0.5in; page-break-after: always; overflow: hidden; display: flex; flex-direction: column; gap: 0.28in; }
     section:last-child { page-break-after: auto; }
-    h1 { font-size: 40px; margin: 0; line-height: 1.15; }
-    h2 { font-size: 30px; margin: 0; line-height: 1.2; }   /* the slide's point, as a full sentence */
-    .sub { color: #65676b; font-size: 18px; }
-    .cols { display: flex; gap: 0.5in; flex: 1; min-height: 0; }
+    h1 { font-size: 44px; margin: 0; line-height: 1.12; letter-spacing: -.02em; max-width: 10.5in; }
+    h2 { font-size: 32px; margin: 0; line-height: 1.2; letter-spacing: -.015em; max-width: 11.4in; }
+    p { margin: 0; }
+    .sub { color: var(--text-2); font-size: 19px; }
+    .n { font-size: 13px; color: var(--text-2); }
+    .cols { display: flex; gap: 0.45in; flex: 1; min-height: 0; align-items: flex-start; }
     .cols > * { flex: 1; min-width: 0; }
-    img { max-width: 100%; max-height: 4.6in; object-fit: contain; border: 1px solid #e4e6eb; border-radius: 8px; }
-    blockquote { margin: 0; padding-left: 16px; border-left: 3px solid #0866ff; color: #444; }
-    table { border-collapse: collapse; font-size: 17px; }
-    th, td { border-bottom: 1px solid #e4e6eb; padding: 6px 12px; text-align: left; }
-    footer { margin-top: auto; font-size: 13px; color: #65676b; }
+    .shot { display: flex; flex-direction: column; gap: 8px; }
+    .shot img { width: 100%; max-height: 4.3in; object-fit: contain; object-position: top left; border: 1px solid var(--line); border-radius: 10px; }
+    .shot span { font-size: 14px; color: var(--text-2); }
+    blockquote { margin: 0 0 18px; padding: 4px 0 4px 18px; border-left: 3px solid var(--accent); font-size: 22px; }
+    blockquote cite { display: block; font-style: normal; font-size: 14px; color: var(--text-2); margin-top: 6px; }
+    table { border-collapse: collapse; font-size: 18px; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { border-bottom: 1px solid var(--line); padding: 9px 12px; text-align: left; }
+    th { font-size: 15px; color: var(--text-2); font-weight: 600; }
+    td.r, th.r { text-align: right; }
+    td.good { color: var(--pos); font-weight: 700; } td.bad { color: var(--neg); font-weight: 700; }
+    footer { margin-top: auto; font-size: 13px; color: var(--text-2); }
+    .big { font-size: 96px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .chain { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .chain li { display: grid; grid-template-columns: 0.55in 1fr; gap: 14px; align-items: start; font-size: 20px; }
+    .chain b.k { width: 0.42in; height: 0.42in; border-radius: 50%; background: var(--soft); color: var(--accent); display: grid; place-items: center; font-size: 16px; }
+    .chain small { display: block; font-size: 14px; color: var(--text-2); }
+    .row { display: flex; align-items: center; flex-wrap: nowrap; }
+    .row .lab { width: 0.9in; font-weight: 700; font-size: 16px; color: var(--text-2); flex: none; }
+    .row .lab.fix { color: var(--pos); }
+    .chip { font-size: 16px; padding: 10px 14px; border-radius: 10px; background: #eef2f5; position: relative; margin-right: 34px; max-width: 2.2in; line-height: 1.25; }
+    .chip:not(:last-child)::after { content: ""; position: absolute; right: -26px; top: 50%; width: 18px; height: 2px; background: #9aa6b2; }
+    .chip.bad { background: var(--neg-soft); color: var(--neg); }
+    .chip.new { background: var(--text); color: #fff; font-weight: 600; }
+    .chip.good { background: var(--pos-soft); color: var(--pos); font-weight: 600; }
+    .bands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .band { border-radius: 12px; padding: 16px 18px; }
+    .band b { display: block; font-size: 19px; margin-bottom: 4px; }
+    .band span { font-size: 15px; }
+    .band.live { background: var(--pos-soft); color: #164a2d; } .band.live b { color: var(--pos); }
+    .band.recent { background: var(--blue-soft); color: #18346e; } .band.recent b { color: var(--blue); }
+    .band.listed { background: var(--warn-soft); color: #5c3a05; } .band.listed b { color: var(--warn); }
+    ul.tight { margin: 0; padding-left: 22px; } ul.tight li { margin-bottom: 10px; }
+    .bars { display: grid; gap: 14px; }
+    .bar { display: grid; grid-template-columns: 2.6in 1fr 0.9in; gap: 12px; align-items: center; font-size: 16px; }
+    .bar i { display: block; height: 22px; border-radius: 4px; }
+    .bar i.t { background: var(--today); } .bar i.f { background: var(--accent); }
+    .bar b { text-align: right; font-variant-numeric: tabular-nums; }
+    .title { justify-content: center; }
+    .title .sub { max-width: 9in; }
   </style>
 </head>
 <body>
-  <!-- 10–12 slides. Headline = the point. Few words, one real screen or one chart per slide. -->
-  <section>
-    <h1>Is that spot actually free: a parking confidence label before I drive there</h1>
-    <p class="sub">An independent product case study on Park+ by Aditya Gupta, NSUT.</p>
-    <footer>Not affiliated with or endorsed by Park+.</footer>
+  <section class="title">
+    <p class="n">Product case study, synthetic data</p>
+    <h1>Fewer wasted trips to full lots: tell Park+ drivers how fresh a lot's availability is</h1>
+    <p class="sub">A confidence label on every lot card, with a free backup hold when the data isn't live. Independent work by Aditya Gupta, B.Tech, NSUT.</p>
+    <footer>Built with public information only. Not affiliated with or endorsed by Park+. All lot and trip numbers are synthetic.</footer>
   </section>
-  <section><h2>REPLACE: the problem, in one sentence</h2></section>
-  <section><h2>REPLACE: who feels it</h2><!-- 2–3 real review quotes from RESEARCH.md, with sources --></section>
-  <section><h2>REPLACE: where it happens in the journey</h2><!-- real screens from report/screens/ --></section>
-  <section><h2>REPLACE: the root cause</h2><!-- the why chain, with evidence --></section>
-  <section><h2>REPLACE: the fix</h2><!-- one feature to add, change or remove; before and after --></section>
-  <section><h2>REPLACE: try the prototype</h2><!-- screenshot + live link --></section>
-  <section><h2>REPLACE: how we know it worked</h2><!-- success metric, guardrail, A/B plan, sizing from the code --></section>
-  <section><h2>REPLACE: risks and trade-offs</h2></section>
-  <section><h2>REPLACE: what I'd do next</h2><!-- and how I used AI, and how I checked it --></section>
+
+  <section>
+    <h2>A Park+ lot card never says whether a spot is free, so drivers find out at the gate</h2>
+    <div class="cols">
+      <div>
+        <p class="big">162</p>
+        <p class="sub" style="margin-top:12px">trips per 1,000 end at a full lot in my simulation of 4,374 synthetic parking trips to 36 lots in Delhi NCR, Bengaluru and Mumbai. At listed lots it is 20.8% of trips.</p>
+      </div>
+      <div>
+        <ul class="tight">
+          <li>Parking is Park+'s founding wedge, and its business clients include DLF, TCS and Select Citywalk (parkplus.io; Z47 founder podcast, Sep 2026).</li>
+          <li>The site claims 1 million+ parking locations; a 2026 review says bookable parking is deepest in Delhi NCR, Bengaluru and Mumbai, at Rs 20-100 an hour (ParkAppsHub).</li>
+          <li>The same review lists "parking spot availability and pricing information is not always accurate or current" among common complaints.</li>
+        </ul>
+      </div>
+    </div>
+    <footer>Sample: data/outcomes.csv, queries full_rate_by_band_today and policy_compare in sql/queries.sql.</footer>
+  </section>
+
+  <section>
+    <h2>The driver choosing a cheap lot is gambling, and Park+ takes the blame either way</h2>
+    <div class="cols">
+      <div>
+        <blockquote>"Parking spot availability and pricing information is not always accurate or current."<cite>Common complaint in a 2026 review synthesis of the app, ParkAppsHub</cite></blockquote>
+        <blockquote>"It keeps redirecting me to predefined options without allowing me to connect with a human representative."<cite>Google Play review via AppBrain, 14 Dec 2026</cite></blockquote>
+      </div>
+      <div>
+        <blockquote>A society-gate RFID activation, praised as "flawless".<cite>Google Play review via AppBrain, 12 Dec 2026</cite></blockquote>
+        <p class="sub">Where Park+ owns the gate, the experience is praised. Where it only lists a lot, the driver is told "park here as per availability" and gets no help when the lot is full.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>In the app, every parking card shows price and distance, and nothing about space</h2>
+    <div class="cols">
+      <div class="shot"><img src="screens/parking_buried_in_menu.png" alt="All Services: Parking under Trips and travel, two scrolls down"><span>Parking is 1 tap and 2 swipes from home, under "Trips and travel"</span></div>
+      <div class="shot"><img src="screens/parking_map_pins_distance_only.png" alt="Map: pins show distance only"><span>Map pins show distance only</span></div>
+      <div class="shot"><img src="screens/parking_list_mixed_units.png" alt="List: price in four units, no free spots, no update time"><span>List: ₹30/2hr, ₹100/4hr, ₹20/hr. No free spots, no update time</span></div>
+    </div>
+    <footer>Screens from my walk through the Android app (version 6.2.80), 26 Dec 2026, location not shared.</footer>
+  </section>
+
+  <section>
+    <h2>Even "Book now" leads to "park here as per availability", on a listing photo from 2021</h2>
+    <div class="cols">
+      <div class="shot" style="flex:0 0 3.3in"><img src="screens/parking_book_now_dead_end.png" alt="Book now opens: Booking is not available at this site"><span>"Book now" opens "Booking is not available at this site"</span></div>
+      <div class="shot" style="flex:0 0 3.3in"><img src="screens/parking_stale_2021_photo.png" alt="Lot photo is a desktop screenshot dated 07-12-2021"><span>The lot photo is a desktop screenshot stamped 07-12-2021</span></div>
+      <div>
+        <ul class="tight">
+          <li>The list promised a booking; the detail page takes it back.</li>
+          <li>The same lot showed 524 m in the list and 988 m on another page.</li>
+          <li>Nothing tells the driver how old any of this is.</li>
+          <li>The only fallback asks the driver to request that the site become bookable. It does nothing for today's trip.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The root cause: stale listings are shown with the same confidence as live sensor data</h2>
+    <ol class="chain">
+      <li><b class="k">1</b><span>Drivers reach full lots and blame Park+.<small>"Availability ... not always accurate or current" (ParkAppsHub, 2026)</small></span></li>
+      <li><b class="k">2</b><span>Why? The card gives no signal of space, so drivers pick on price and distance.<small>Teardown screens 09, 10, 18</small></span></li>
+      <li><b class="k">3</b><span>Why? Many listed lots aren't connected to Park+: "Booking is not available ... park here as per availability".<small>Teardown screens 11, 19, 20</small></span></li>
+      <li><b class="k">4</b><span>Why? Park+ can't put sensors in a million lots, so most listings are static information of unknown age.<small>1M+ locations claimed (parkplus.io); 2021 photo (screen 22)</small></span></li>
+      <li><b class="k">5</b><span>So the live, gate-connected lots and the stale listings look identical, and the stale ones cost Park+ trust.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>The fix: one line on each card saying how fresh it is, and a backup when it isn't live</h2>
+    <div class="row"><span class="lab">Today</span><span class="chip">Card: price, distance</span><span class="chip">Drive to cheapest lot</span><span class="chip bad">Lot is full</span><span class="chip bad">Circle for another lot</span></div>
+    <div class="row"><span class="lab fix">Fix</span><span class="chip new">Card: "Not live, full on 6 of the last 8 weekend evenings"</span><span class="chip">Pick it with a free backup hold</span><span class="chip">Full: go to the held spot</span><span class="chip good">Parked within minutes</span></div>
+    <div class="bands">
+      <div class="band live"><b>Live</b><span>Sensor, FASTag or boom-barrier feed. "87 spots free, updated 4 min ago."</span></div>
+      <div class="band recent"><b>Recently confirmed</b><span>Last car entry or operator update. Plus how often it was full at this hour.</span></div>
+      <div class="band listed"><b>Listed</b><span>Static information. "Not live, last confirmed 3 days ago", with a free 15-minute backup hold at a live lot nearby.</span></div>
+    </div>
+    <p class="sub">"How often full" is a plain count from the last 4 weeks of hourly counts. A one-tap "Report full on arrival" downgrades the label for the next driver.</p>
+  </section>
+
+  <section>
+    <h2>Try it: the same Saturday evening with today's cards and with labels</h2>
+    <div class="cols">
+      <div class="shot" style="flex:0 0 3.2in"><iframe src="../app/index.html#cards" title="Prototype: lot cards with confidence labels at 7 pm" style="width:380px;height:740px;border:0;transform:scale(.62);transform-origin:top left;margin-bottom:-280px"></iframe><span>Prototype, phone width</span></div>
+      <div>
+        <ul class="tight">
+          <li><b>Customer view:</b> a Park+-style list of three lots near a mall. Pick the arrival time; the labels reload from the hourly counts.</li>
+          <li><b>With labels at 7 pm:</b> the cheap lot says it was full on 6 of the last 8 weekend evenings. Drive there with the backup hold on: it is full, and the held spot at the live basement is a few minutes away.</li>
+          <li><b>Today's app:</b> the same lot looks like any other. On arrival it is full and the driver circles.</li>
+          <li><b>Team view:</b> filter by metro, lot type, time and day; every number recomputes from the sample trips.</li>
+        </ul>
+        <p class="sub" style="margin-top:12px">Live link in the README. Synthetic data.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>In the simulation, labels cut trips that end at a full lot from 162 to 78 per 1,000</h2>
+    <table>
+      <thead><tr><th>4,374 parking trips, the same trips under both versions, per 1,000 trips</th><th class="r">Today</th><th class="r">With labels</th></tr></thead>
+      <tbody>
+        <tr><td>Wasted trips (full on arrival, no backup)</td><td class="r">162.1</td><td class="r good">78.2</td></tr>
+        <tr><td>Full on arrival (any)</td><td class="r">162.1</td><td class="r good">119.8</td></tr>
+        <tr><td>Saved by the backup hold</td><td class="r">0.0</td><td class="r">41.6</td></tr>
+        <tr><td>Minutes lost</td><td class="r">2,826</td><td class="r good">1,564</td></tr>
+        <tr><td>Fuel burnt while circling (Rs 2.5 a minute)</td><td class="r">₹7,064</td><td class="r good">₹3,909</td></tr>
+        <tr><td>30-day repeat parking rate</td><td class="r">46.8%</td><td class="r good">48.3%</td></tr>
+      </tbody>
+    </table>
+    <footer>Synthetic. Occupancy curves, driver choice weights, minutes lost and repeat rates are my assumptions (simulate.py); query policy_compare in sql/queries.sql.</footer>
+  </section>
+
+  <section>
+    <h2>The trade-off: listed lots lose about a sixth of their trips to live and recently confirmed lots</h2>
+    <div class="bars">
+      <div class="bar"><span>Trips to listed lots, today</span><i class="t" style="width:100%"></i><b>62.2%</b></div>
+      <div class="bar"><span>Trips to listed lots, labels</span><i class="f" style="width:84.4%"></i><b>52.5%</b></div>
+      <div class="bar"><span>Trips to live lots, today</span><i class="t" style="width:20.4%"></i><b>12.7%</b></div>
+      <div class="bar"><span>Trips to live lots, labels</span><i class="f" style="width:28.8%"></i><b>17.9%</b></div>
+    </div>
+    <ul class="tight">
+      <li><b>Listed partners may push back.</b> The answer is the route to "Live": connect a gate or send counts, and the label upgrades.</li>
+      <li><b>The estimate is honest but rough.</b> Lot-hours it called "usually full" were full 62.9% of the time in later weeks (it predicted 69.4%); "never full" ones were full 0.5% of the time.</li>
+      <li><b>Backup holds cost live-lot capacity.</b> 41.6 holds were used per 1,000 trips; cap holds per lot so paying customers aren't turned away.</li>
+    </ul>
+    <footer>Queries trip_shift and estimate_check in sql/queries.sql. Synthetic.</footer>
+  </section>
+
+  <section>
+    <h2>How we would know it worked: an A/B test on parking searches in the three metros</h2>
+    <div class="cols">
+      <div>
+        <ul class="tight">
+          <li><b>Success metric:</b> "full on arrival" reports and returns-to-search within 20 minutes, per 1,000 parking trips, by label band.</li>
+          <li><b>Guardrails:</b> parking trips started per search (labels must not scare drivers off the app) and backup holds turned away at live lots.</li>
+          <li><b>Also watch:</b> 30-day repeat parking rate, and listed-partner trips.</li>
+        </ul>
+      </div>
+      <div>
+        <ul class="tight">
+          <li><b>Variant:</b> labels and backup hold. Control: today's cards.</li>
+          <li><b>Unit:</b> the driver, 50/50, so repeat trips stay in one arm.</li>
+          <li><b>Duration:</b> 4 weeks, covering 4 weekends of evening peaks, then 30 days of repeat tracking.</li>
+          <li><b>Decision:</b> ship if wasted trips fall by at least a third and trips started per search fall by less than 5%.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Next: start where wasted minutes are worst, and turn listed lots into live ones</h2>
+    <div class="cols">
+      <div>
+        <p class="big">4.98</p>
+        <p class="sub" style="margin-top:12px">minutes lost per trip today at the worst destination in the sample (a tech park), against 0.97 at the best (a mall with a live basement). Query worst_destinations_today, synthetic.</p>
+      </div>
+      <div>
+        <ul class="tight">
+          <li>Pilot at office parks and markets first; 4 of the 12 sample destinations have no live lot, so the hold can't help there yet.</li>
+          <li>Give partner-success teams a per-lot freshness score to sell "Live" upgrades to mall and office clients.</li>
+          <li><b>How I used AI:</b> Claude wrote the generator, simulation, SQL and prototype. I checked the prototype's numbers against the SQL output, and the three edge-case scenarios are pytest tests.</li>
+        </ul>
+      </div>
+    </div>
+    <footer>Not affiliated with or endorsed by Park+. Synthetic data, illustrative findings.</footer>
+  </section>
 </body>
 </html>

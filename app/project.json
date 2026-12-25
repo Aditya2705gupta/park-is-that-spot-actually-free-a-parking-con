@@ -1,0 +1,28 @@
+{
+  "track": "product",
+  "teardown": "phone",
+  "dataSource": {
+    "kind": "synthetic",
+    "urls": [],
+    "why": "Park+ publishes no lot occupancy or trip data, so 36 lots, 8 weeks of hourly counts and 4,374 parking trips were generated to match public facts in RESEARCH.md (metro-concentrated inventory, Rs 20-100 an hour)."
+  },
+  "title": "Fewer wasted trips to full lots: a parking confidence label for Park+",
+  "summary": "Park+ lot cards show price and distance, but not whether a spot is free or how fresh that is, and a 2026 review lists inaccurate availability as a common complaint. I built a label (Live, Recently confirmed, Listed) with a free backup hold at a nearby live lot. In a simulation of 4,374 synthetic trips, wasted trips fall from 162 to 78 per 1,000.",
+  "pitch": "I walked Park+'s parking flow: no lot card says whether a spot is free. I prototyped a freshness label with a free backup hold; in a synthetic simulation it halves trips that end at a full lot.",
+  "headlineMetric": "Wasted trips to a full lot: 162 → 78 per 1,000 parking trips (synthetic simulation)",
+  "skills": [
+    "SQL",
+    "Python",
+    "Simulation",
+    "Product thinking",
+    "Customer empathy",
+    "A/B test design",
+    "Business analysis"
+  ],
+  "intro": {
+    "problem": "Park+ lot cards show price and distance only, so a driver finds out a lot is full after driving there.",
+    "evidence": "A 2026 review of the app lists \"parking spot availability and pricing information is not always accurate or current\" among common complaints, and most lot pages say \"park here as per availability\".",
+    "solution": "Each lot card says how fresh its availability is, and a non-live lot comes with a free 15-minute backup hold at a nearby live lot.",
+    "tryFirst": "Tap \"Directions\" on the cheapest lot at 7 pm, then \"Start drive\"."
+  }
+}

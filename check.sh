@@ -69,12 +69,12 @@ if [ -f "$tool" ]; then
   port=$(( 8700 + RANDOM % 1000 ))
   "$PY" -m http.server "$port" --bind 127.0.0.1 --directory app >/dev/null 2>&1 &
   server=$!
-  trap 'kill $server 2>/dev/null' EXIT
+  trap 'kill $server 2>/dev/null || true' EXIT
   for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.3; done
   result=$(node "$tool" "http://127.0.0.1:$port/" "$PWD/.check" 2>&1) || { kill $server 2>/dev/null; fail "prototype in the browser: $result"; }
   # The step-by-step guide, walked end to end as a visitor would (item 8 of "Prototype page layout").
   result=$(node "$(dirname "$tool")/guide-test.mjs" "http://127.0.0.1:$port/" 2>&1) || { kill $server 2>/dev/null; fail "step-by-step guide: $result"; }
-  kill $server 2>/dev/null
+  kill $server 2>/dev/null; wait $server 2>/dev/null || true   # quiet: a "Terminated" notice after CHECK PASSED made the runner read it as a failure
 else
   echo "note: browser check skipped (automation/tools/browser-check.mjs not found)"
 fi

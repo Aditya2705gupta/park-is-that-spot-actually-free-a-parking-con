@@ -1,33 +1,263 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Is that spot actually free: a parking confidence label before I drive there</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --page: #f0f2f5; --panel: #fff; --text: #1c1e21; --text-2: #65676b; --line: #e4e6eb; --blue: #0866ff; }
+    /* Design master (templates/design/tokens.css), accent set to the Park+ app's button purple. Font: Inter, the
+       nearest free match to the type in the Park+ app screens. */
+    :root {
+      --font: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --bg: #f1f4f7; --surface: #fff; --surface-2: #e9eef2; --line: rgba(5, 54, 89, .1); --line-strong: #ccd3db;
+      --text: #0a1317; --text-2: #445564; --text-3: #5f6f7d;
+      --accent: #5e33d9; --accent-ink: #fff; --accent-soft: #eee9fc;
+      --pos: #0d7a24; --pos-soft: #dff2e3; --warn: #753f07; --warn-soft: #fbf0d0; --neg: #b3112e; --neg-soft: #fbe3e6;
+      --today: #8a97a4; --track: #e1e6eb; --focus: #0064e0;
+      --stage: #0a1317; --on-stage: #fff; --on-stage-2: rgba(255, 255, 255, .64); --stage-line: rgba(255, 255, 255, .14); --stage-accent: #b7a3ff;
+      --shadow-low: 0 1px 1px rgba(0, 0, 0, .1), 0 2px 8px rgba(0, 0, 0, .1);
+      --shadow-med: 0 1px 2px rgba(0, 0, 0, .1), 0 2px 12px rgba(0, 0, 0, .1);
+      --shadow-device: 0 12px 24px rgba(0, 0, 0, .2), 0 40px 80px rgba(0, 0, 0, .35);
+      --r-inner: 8px; --r-el: 12px; --r-con: 16px;
+      --panel: var(--surface); --bar: #0a1317;
+      /* the phone keeps the Park+ app's own light look in both themes */
+      --app-bg: #fff; --app-text: #1d1d22; --app-text-2: #66666e; --app-line: #e6e6ea; --app-pill: #eeeeee;
+      --app-purple: #5e33d9; --app-brand: #442698; --app-green: #11733d; --app-green-bg: #e3f4ea;
+      --app-amber: #7a4a00; --app-amber-bg: #fff3d6; --app-red: #b3112e; --app-red-bg: #fde7ea; --app-blue: #1d4fb8; --app-blue-bg: #e7eefc;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111112; --surface: #1f1f22; --surface-2: #28292c; --line: rgba(242, 244, 246, .1); --line-strong: #494d53;
+      --text: #dfe2e5; --text-2: #b0b5bb; --text-3: #8f959d;
+      --accent: #8b6bff; --accent-ink: #120a2e; --accent-soft: #241b44;
+      --pos: #5cc08f; --pos-soft: #16291e; --warn: #f2c00b; --warn-soft: #2e2711; --neg: #ff8a93; --neg-soft: #3a1d20;
+      --today: #6f747c; --track: #2c2e33; --focus: #3e9efb; --stage: #000; --bar: #000;
+      --shadow-low: 0 1px 1px rgba(0, 0, 0, .2), 0 2px 8px rgba(0, 0, 0, .2);
+      --shadow-med: 0 1px 2px rgba(0, 0, 0, .2), 0 2px 12px rgba(0, 0, 0, .2);
+    }
     * { box-sizing: border-box; }
-    body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--text); background: var(--page); }
-    header, main, footer { max-width: 960px; margin: 0 auto; padding: 0 20px; }
-    header { display: flex; align-items: center; gap: 12px; padding-top: 24px; }
-    h1 { font-size: 22px; margin: 0; flex: 1; }
-    .panel { background: var(--panel); border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.12); padding: 20px; margin: 16px 0; }
-    .btn { border: 0; border-radius: 6px; padding: 8px 12px; font: 600 14px system-ui, sans-serif; background: var(--line); cursor: pointer; }
-    .btn-blue { background: var(--blue); color: #fff; }
-    footer { color: var(--text-2); font-size: 13px; padding-bottom: 32px; }
-    dialog { border: 0; border-radius: 10px; padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-sizing: border-box; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/20px var(--font); }
+    button, select, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+    h2 { font-size: 17px; line-height: 24px; font-weight: 600; margin: 0 0 12px; }
+
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar .wrap { display: flex; align-items: center; gap: 12px; min-height: 60px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+    .mark { width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+    .topbar h1 { font-size: 17px; line-height: 24px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+    .topbar .sub { color: var(--text-2); font-size: 12px; padding-left: 12px; border-left: 1px solid var(--line-strong); }
+    .topbar .actions { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-inner); height: 36px; padding: 0 16px; cursor: pointer; font-size: 14px; font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+    .btn:hover { background: var(--surface-2); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+    .btn-accent:hover { background: var(--accent); filter: brightness(1.06); }
+
+    .switch { position: relative; width: 32px; height: 18px; border-radius: 9px; border: 0; padding: 0; background: var(--line-strong); cursor: pointer; flex: none; }
+    .switch .knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+    .switch[aria-checked="true"] { background: var(--accent); }
+    .switch[aria-checked="true"] .knob { transform: translateX(14px); }
+    .theme { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+
+    /* the stage: the one dark band */
+    .stage { background: var(--stage); color: var(--on-stage); }
+    .stage .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 640px); gap: 48px; align-items: center; padding-top: 56px; padding-bottom: 56px; }
+    .kicker { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 20px; padding: 4px 12px; border: 1px solid var(--stage-line); border-radius: 99px; font-size: 12px; color: var(--on-stage-2); }
+    .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--stage-accent); }
+    .headline { font-size: 38px; line-height: 46px; font-weight: 700; letter-spacing: -.025em; margin: 0 0 24px; max-width: 540px; }
+    .stat { display: flex; align-items: center; gap: 14px; margin: 0; }
+    .stat b { font-size: 42px; line-height: 52px; font-weight: 700; letter-spacing: -.02em; color: var(--stage-accent); font-variant-numeric: tabular-nums; }
+    .stat span { font-size: 14px; font-weight: 600; }
+    .stat small { display: block; font-size: 12px; color: var(--on-stage-2); font-weight: 400; }
+
+    .story { background: var(--surface); color: var(--text); border-radius: var(--r-con); box-shadow: var(--shadow-med); padding: 20px 24px; display: grid; gap: 16px; }
+    .flow-row { display: grid; grid-template-columns: 48px 1fr; gap: 8px; align-items: start; }
+    .flow-row + .flow-row { border-top: 1px solid var(--line); padding-top: 16px; }
+    .flow-label { font-size: 12px; font-weight: 600; color: var(--text-2); padding-top: 4px; }
+    .flow-label.fix { color: var(--pos); }
+    .flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; row-gap: 12px; }
+    .flow li { position: relative; padding: 30px 12px 0 0; font-size: 12px; line-height: 16px; font-weight: 500; flex: 1 1 0; min-width: 80px; max-width: 150px; }
+    .flow li::before { content: ""; position: absolute; top: 0; left: 0; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); z-index: 1; }
+    .flow li::after { content: ""; position: absolute; top: 11px; left: 30px; right: 6px; height: 2px; border-radius: 1px; background: var(--line-strong); }
+    .flow li:last-child::after { display: none; }
+    .flow li.bad { color: var(--neg); } .flow li.bad::before { border-color: var(--neg); background: var(--neg-soft); }
+    .flow li.bad::after { background: var(--neg); opacity: .5; }
+    .flow li.new { font-weight: 700; } .flow li.new::before { background: var(--text); border-color: var(--text); }
+    .flow li.good { color: var(--pos); font-weight: 700; } .flow li.good::before { background: var(--pos); border-color: var(--pos); }
+    .flow-note { margin: 0 0 0 56px; font-size: 12px; color: var(--text-2); }
+
+    .switchbar { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 32px 0 12px; }
+    .viewswitch { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; box-shadow: var(--shadow-low); }
+    .viewswitch .side { color: var(--text-2); cursor: pointer; font-weight: 500; }
+    .viewswitch .side.on { color: var(--text); font-weight: 700; }
+    .live { margin: 0 0 20px; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .live b { color: var(--text); font-weight: 600; }
+    .live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #0d8626; box-shadow: 0 0 0 4px var(--pos-soft); }
+    main.wrap { padding-bottom: 64px; }
+    .side-tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 2px 10px; margin-bottom: 10px; background: var(--accent-soft); color: var(--accent); }
+    [data-theme="dark"] .side-tag { color: var(--stage-accent); }
+    .team .side-tag { background: var(--surface-2); color: var(--text); }
+
+    /* customer side: phone first, controls beside it */
+    .cust:not([hidden]) { display: grid; grid-template-columns: 376px minmax(0, 540px); gap: 56px; align-items: start; }
+    .ctl-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); margin: 14px 0 6px; }
+    .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-strong); border-radius: var(--r-inner); overflow: hidden; background: var(--surface); }
+    .seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg label { padding: 7px 14px; cursor: pointer; font-size: 14px; font-weight: 500; border-left: 1px solid var(--line-strong); }
+    .seg label:first-of-type { border-left: 0; }
+    .seg input:checked + label { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+    .seg input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: -2px; }
+    .howto { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-el); box-shadow: var(--shadow-low); padding: 14px 16px 14px 64px; min-height: 64px; font-size: 15px; font-weight: 500; margin: 18px 0 16px; }
+    .howto::before { content: ""; position: absolute; left: 16px; top: 14px; width: 36px; height: 36px; border-radius: 9px; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='20' x='5' y='2' rx='2' ry='2'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E") center / 18px no-repeat; }
+    .howto b { display: block; font-size: 12px; color: var(--accent); font-weight: 600; margin-bottom: 2px; }
+    [data-theme="dark"] .howto b { color: var(--stage-accent); }
+    .log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); counter-reset: s; }
+    .log li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--text-3); counter-increment: s; }
+    .log li::before { content: counter(s); width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--text-2); }
+    .log li.on { color: var(--text); }
+    .log li.bad { color: var(--neg); } .log li.bad::before { background: var(--neg-soft); color: var(--neg); }
+    .log li.good { color: var(--pos); } .log li.good::before { background: var(--pos-soft); color: var(--pos); }
+    .log li span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .lost { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+    .lost b { font-size: 29px; line-height: 36px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .lost span { color: var(--text-2); font-size: 13px; }
+    .next-row { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+    .note { margin: 12px 0 0; font-size: 12px; color: var(--text-2); }
+    @media (prefers-reduced-motion: no-preference) {
+      .switch .knob { transition: transform .175s cubic-bezier(.24, 1, .4, 1); }
+      .pulse { animation: nudge 1.6s ease-in-out infinite; }
+    }
+    @keyframes nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(94, 51, 217, .45); } 50% { box-shadow: 0 0 0 6px rgba(94, 51, 217, 0); } }
+
+    /* the phone: Park+ parking list */
+    .phone { position: relative; width: 360px; height: 720px; border: 8px solid #0d0d0f; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column;
+      background: var(--app-bg); color: var(--app-text); box-shadow: var(--shadow-device); color-scheme: light; }
+    .phone > * { flex-shrink: 0; }
+    .ph-status { display: flex; justify-content: space-between; padding: 8px 20px 4px; font-size: 12px; font-weight: 600; background: var(--app-brand); color: #fff; font-variant-numeric: tabular-nums; }
+    .appbar { display: flex; align-items: center; gap: 10px; padding: 6px 14px 10px; background: var(--app-brand); color: #fff; }
+    .logo { position: relative; width: 78px; height: 30px; overflow: hidden; flex: none; }
+    .logo img { position: absolute; width: 155px; height: 81px; left: -38px; top: -22px; }
+    .appbar span { margin-left: auto; font-size: 13px; font-weight: 600; opacity: .85; }
+    .ph-search { padding: 10px 14px; border-bottom: 1px solid var(--app-line); display: grid; gap: 8px; }
+    .ph-field { border: 1px solid #d5d5da; border-radius: 10px; padding: 8px 12px; font-size: 13px; color: var(--app-text-2); background: #f6f6f8; display: flex; gap: 8px; align-items: center; }
+    .ph-chips { display: flex; gap: 6px; }
+    .ph-chip { border: 1px solid #d5d5da; border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 500; color: var(--app-text); }
+    .ph-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: relative; }
+    .screen { padding: 12px 14px; display: grid; gap: 10px; }
+    .ph-h { margin: 0; font-size: 16px; font-weight: 700; }
+    .lot { border: 1px solid var(--app-line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; background: #fff; }
+    .lot-top { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
+    .lot h3 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+    .lot .addr { font-size: 12px; color: var(--app-text-2); }
+    .lot-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; background: var(--app-pill); border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 500; }
+    .price { font-size: 16px; font-weight: 700; }
+    .abtn { border: 0; border-radius: 8px; padding: 9px 14px; font-size: 14px; font-weight: 600; background: var(--app-purple); color: #fff; cursor: pointer; }
+    .abtn.wide { width: 100%; padding: 11px; }
+    .aout { border: 1.5px solid var(--app-purple); border-radius: 8px; padding: 10px; font-size: 14px; font-weight: 600; background: #fff; color: var(--app-purple); cursor: pointer; width: 100%; }
+    .alink { border: 0; background: none; color: var(--app-purple); font-weight: 600; font-size: 13px; cursor: pointer; padding: 6px 0; text-decoration: underline; text-underline-offset: 2px; }
+    .phone :focus-visible { outline: 2px solid var(--app-purple); outline-offset: 2px; }
+    .conf { display: grid; grid-template-columns: 18px 1fr; gap: 6px; font-size: 12.5px; line-height: 17px; border-radius: 8px; padding: 7px 9px; }
+    .conf svg { margin-top: 1px; }
+    .conf b { font-weight: 600; }
+    .conf.live { background: var(--app-green-bg); color: var(--app-green); }
+    .conf.recent { background: var(--app-blue-bg); color: var(--app-blue); }
+    .conf.listed { background: #f2f2f5; color: #4a4a52; }
+    .conf.risk { background: var(--app-amber-bg); color: var(--app-amber); }
+    .conf.full { background: var(--app-red-bg); color: var(--app-red); }
+    .grey { font-size: 12px; color: var(--app-text-2); display: flex; gap: 6px; align-items: center; }
+    .scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .38); display: flex; align-items: flex-end; z-index: 2; }
+    .sheet { background: #fff; width: 100%; border-radius: 16px 16px 0 0; padding: 10px 14px 16px; display: grid; gap: 10px; }
+    .sheet::before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: #d5d5da; justify-self: center; }
+    .sheet h3 { margin: 0; font-size: 16px; font-weight: 700; }
+    .hold { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; border: 1.5px solid var(--app-purple); border-radius: 10px; padding: 10px; font-size: 13px; line-height: 18px; cursor: pointer; }
+    .hold input { margin: 2px 0 0; accent-color: var(--app-purple); width: 16px; height: 16px; }
+    .hold small { display: block; color: var(--app-text-2); font-size: 12px; }
+    .res { border-radius: 12px; padding: 14px; display: grid; gap: 6px; }
+    .res h3 { margin: 0; font-size: 16px; font-weight: 700; }
+    .res p { margin: 0; font-size: 13px; line-height: 18px; }
+    .res.ok { background: var(--app-green-bg); color: #164a2d; } .res.ok h3 { color: var(--app-green); }
+    .res.bad { background: var(--app-red-bg); color: #6b1020; } .res.bad h3 { color: var(--app-red); }
+    .res.warn { background: var(--app-amber-bg); color: #5c3a05; } .res.warn h3 { color: var(--app-amber); }
+    .toast { background: #1d1d22; color: #fff; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; }
+    .ph-more { padding: 0 14px 16px; display: grid; gap: 10px; }
+    .ph-card { border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 18px; display: grid; gap: 8px; border: 1px solid var(--app-line); }
+    .ph-card h4 { margin: 0; font-size: 14px; font-weight: 600; }
+    .ph-li { display: flex; justify-content: space-between; gap: 12px; }
+    .ph-li + .ph-li { border-top: 1px solid var(--app-line); padding-top: 8px; }
+    .ph-li span:last-child { color: var(--app-text-2); }
+    .ph-nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #fff; border-top: 1px solid var(--app-line); padding: 8px 0 10px; font-size: 11px; color: #6b6b72; text-align: center; }
+    .ph-nav .on { color: var(--app-purple); font-weight: 700; }
+
+    /* team side */
+    .team .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-con); overflow: hidden; }
+    .team .panel + .panel { margin-top: 16px; }
+    .team-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+    .team-grid .panel + .panel { margin-top: 0; }
+    .panel-bar { background: var(--bar); color: #fff; padding: 10px 18px; font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; gap: 10px; }
+    .panel-bar span { font-weight: 400; opacity: .7; }
+    .panel-body { padding: 18px; }
+    .src-note { margin: 0 0 16px; padding: 8px 12px; background: var(--warn-soft); color: var(--warn); border-radius: var(--r-inner); font-size: 13px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: end; margin-bottom: 18px; }
+    .filters label { display: grid; gap: 4px; font-weight: 600; font-size: 13px; }
+    select { font-weight: 400; height: 36px; padding: 0 10px; border-radius: var(--r-inner); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); min-width: 150px; }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+    .kpi { padding: 12px 12px 12px 0; min-width: 0; }
+    .kpi + .kpi { padding-left: 12px; border-left: 1px solid var(--line); }
+    .kpi b { display: block; font-size: 24px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .kpi span { font-size: 12.5px; color: var(--text-2); }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { font-weight: 600; color: var(--text-2); font-size: 13px; }
+    td.n, th.n { text-align: right; white-space: nowrap; }
+    td.better { color: var(--pos); font-weight: 700; }
+    td.worse { color: var(--neg); font-weight: 700; }
+    .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin-bottom: 12px; flex-wrap: wrap; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+    .hbars { display: grid; gap: 14px; }
+    .hb h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+    .hb-row { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 4px; }
+    .hb-row i { display: block; height: 14px; border-radius: 3px; min-width: 2px; }
+    .hb-row i.t { background: var(--today); } .hb-row i.f { background: var(--accent); }
+    .hb-row b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .verify p { margin: 0 0 8px; font-size: 14px; color: var(--text-2); }
+    .verify ul { margin: 0; padding-left: 18px; font-size: 14px; }
+    .verify li { margin-bottom: 4px; }
+    .verify a { color: var(--accent); font-weight: 600; }
+    [data-theme="dark"] .verify a { color: var(--stage-accent); }
+    dialog { background: var(--surface); color: var(--text); border: 0; border-radius: var(--r-con); padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-shadow: 0 2px 2px rgba(0, 0, 0, .1), 0 8px 24px rgba(0, 0, 0, .1); }
     dialog dt { font-weight: 600; margin-top: 10px; } dialog dd { margin: 2px 0 0; color: var(--text-2); }
-    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+    @media (max-width: 1040px) { .stage .wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 40px; padding-bottom: 40px; } .headline { font-size: 30px; line-height: 38px; } }
+    @media (max-width: 960px) { .cust:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 24px; } .phone { margin: 0 auto; } .team-grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 600px) {
+      .wrap { padding: 0 16px; }
+      .topbar .sub { display: none; }
+      .stat b { font-size: 34px; line-height: 42px; }
+      .story { padding: 16px; }
+      .flow-row { grid-template-columns: minmax(0, 1fr); }
+      .flow-note { margin-left: 0; }
+      .flow li { flex: 1 1 30%; min-width: 0; max-width: 34%; }
+      .phone { width: 100%; max-width: 360px; height: 700px; }
+      .kpis { grid-template-columns: minmax(0, 1fr); border-top: 0; }
+      .kpi, .kpi + .kpi { padding: 10px 0; border-left: 0; border-top: 1px solid var(--line); }
+      .viewswitch { gap: 8px; padding: 8px 12px; font-size: 13px; }
+      select { min-width: 0; width: 100%; }
+      .filters label { flex: 1 1 40%; }
+    }
+    .shot body { background: #fff; } .shot body > :not(main):not(script) { display: none !important; }
+    .shot main.wrap { padding: 10px; } .shot .controls-c { display: none; } .shot .phone { margin: 0; box-shadow: none; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
   <script>
-    // Live site only (*.vercel.app): the data comes from /api/data and usage goes to PostHog. Locally and in
-    // ./check.sh the same numbers come from data.json and nothing is tracked.
+    // Live site only (*.vercel.app): usage goes to PostHog. Locally and in ./check.sh nothing is tracked.
     const live = location.hostname.endsWith(".vercel.app");
-    // loadData() → {fetched_at, views: {name: rows}}. Data projects show fetched_at as "Data last updated".
-    window.loadData = () => (live ? fetch("/api/data").then((r) => (r.ok ? r.json() : Promise.reject())) : Promise.reject())
-      .catch(() => fetch("data.json").then((r) => r.json()));
-    // track("step_done", {step: "..."}): events are screen_viewed, step_done and feature_used.
     window.track = () => {};
     if (live && "phc_tyJh4sL4Merm9C9ewi76XCGo4HarQcCXthbJfKyQY4tc".startsWith("phc_")) {
       const s = document.createElement("script");
@@ -40,44 +270,388 @@
       };
       document.head.append(s);
     }
+    // Theme before first paint: light unless the visitor chose dark.
+    document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
+    // #cards: just the phone with labelled cards at 7 pm, for the deck's embedded screenshot (no intro, no guide)
+    if (location.hash === "#cards") { document.documentElement.classList.add("shot"); localStorage.setItem("guideSeen", "1"); localStorage.setItem("introSeen", "1"); }
   </script>
 </head>
 <body>
-  <header>
-    <h1>Is that spot actually free: a parking confidence label before I drive there</h1>
-    <button class="btn" id="about">About</button>
-    <button class="btn btn-blue" id="g-start">Guide me</button>
+  <header class="topbar">
+    <div class="wrap">
+      <span class="mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg></span>
+      <h1>Parking confidence label</h1>
+      <span class="sub">Product prototype for Park+, synthetic data</span>
+      <div class="actions">
+        <span class="theme">Dark theme <button class="switch" id="themetoggle" role="switch" aria-checked="false" aria-label="Dark theme"><span class="knob"></span></button></span>
+        <button class="btn btn-accent" id="g-start">Guide me</button>
+        <button class="btn" id="about">About</button>
+      </div>
+    </div>
   </header>
-  <main>
-    <section class="panel" id="app">
-      <!-- The prototype: one screen, real inputs that recompute results from the data in this folder. -->
+
+  <section class="stage" aria-label="The finding">
+    <div class="wrap">
+      <div>
+        <p class="kicker">Parking availability on Park+</p>
+        <h2 class="headline">Say how fresh a lot's availability is before the driver leaves</h2>
+        <p class="stat"><b id="s-num">0</b><span>wasted trips per 1,000 with labels<small id="s-sub"></small></span></p>
+      </div>
+      <section class="story" aria-label="The problem and the fix">
+        <div class="flow-row">
+          <span class="flow-label">Today</span>
+          <ol class="flow">
+            <li>Search parking near a mall</li><li>Card shows price and distance</li><li>Drive to the cheapest lot</li><li class="bad">Lot is full</li><li class="bad">Circle for another lot</li>
+          </ol>
+        </div>
+        <div class="flow-row">
+          <span class="flow-label fix">Fix</span>
+          <ol class="flow">
+            <li>Search parking near a mall</li><li class="new">Card says "Not live, often full at 7 pm"</li><li>Pick it with a free backup hold</li><li>Lot is full: go to the held spot</li><li class="good">Parked within minutes</li>
+          </ol>
+        </div>
+        <p class="flow-note">Most lot pages in the app today say "Booking is not available at this site. You can park here as per availability."</p>
+      </section>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="switchbar">
+      <div class="viewswitch">
+        <span class="side side-c on" data-view="cust">Customer view</span>
+        <button class="switch" id="viewtoggle" role="switch" aria-checked="false" aria-label="Show the Park+ team view"><span class="knob"></span></button>
+        <span class="side side-t" data-view="team">Park+ team view</span>
+      </div>
+    </div>
+    <p class="live"><span class="live-dot" aria-hidden="true"></span><b>Live prototype</b> <span id="live-hint">Pick a lot in the phone and drive there.</span></p>
+  </div>
+
+  <main class="wrap">
+    <section class="cust" id="cust" aria-labelledby="cust-title">
+      <div class="phone">
+        <div class="ph-status" aria-hidden="true"><span id="ph-clock">6:40</span><span>4G 76%</span></div>
+        <div class="appbar"><div class="logo"><img src="logo.png" alt="Park+" width="155" height="81"></div><span>Parking</span></div>
+        <div class="ph-search" aria-hidden="true">
+          <div class="ph-field"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span id="ph-dest"></span></div>
+          <div class="ph-chips"><span class="ph-chip">Car</span><span class="ph-chip" id="ph-when"></span></div>
+        </div>
+        <div class="ph-scroll" id="ph-scroll">
+          <div class="screen" id="screen" aria-live="polite"></div>
+          <div class="ph-more" aria-hidden="true">
+            <div class="ph-card"><h4>My vehicle</h4><div class="ph-li"><span>Car</span><span>Hatchback</span></div><div class="ph-li"><span>Pay with</span><span>Park+ Wallet</span></div></div>
+          </div>
+          <div id="overlay"></div>
+        </div>
+        <div class="ph-nav" aria-hidden="true"><span class="on">Home</span><span>Insurance</span><span>Instant Cash</span><span>Community</span></div>
+      </div>
+      <div class="controls-c">
+        <span class="side-tag">Customer view</span>
+        <h2 id="cust-title">Saturday evening, three lots near a mall</h2>
+        <span class="ctl-label" id="lab-mode">Version of the app</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lab-mode">
+          <input type="radio" name="mode" id="m-today" value="today"><label for="m-today">Today's app</label>
+          <input type="radio" name="mode" id="m-new" value="labels" checked><label for="m-new">With confidence labels</label>
+        </div>
+        <span class="ctl-label" id="lab-hour">Arriving at</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lab-hour">
+          <input type="radio" name="hour" id="h-11" value="11"><label for="h-11">11 am</label>
+          <input type="radio" name="hour" id="h-15" value="15"><label for="h-15">3 pm</label>
+          <input type="radio" name="hour" id="h-19" value="19" checked><label for="h-19">7 pm</label>
+        </div>
+        <div class="howto" id="howto" aria-live="polite"></div>
+        <ol class="log" id="log"></ol>
+        <div class="lost"><b id="lost">0 min</b><span>lost to a full lot on this trip</span></div>
+        <div class="next-row"><button class="btn" id="restart">Start over</button></div>
+        <p class="note" id="ex-note"></p>
+      </div>
+    </section>
+
+    <section class="team" id="team" aria-labelledby="cmp-title" hidden>
+      <span class="side-tag">Park+ team view</span>
+      <div class="panel">
+        <div class="panel-bar">Today against confidence labels <span>internal</span></div>
+        <div class="panel-body">
+          <h2 id="cmp-title">The same parking trips, played under each version</h2>
+          <p class="src-note" id="src-note"></p>
+          <div class="filters">
+            <label for="f-city">City <select id="f-city"></select></label>
+            <label for="f-band">Lot picked today <select id="f-band"><option value="all">Any lot</option><option value="0">Live</option><option value="1">Recently confirmed</option><option value="2">Listed</option></select></label>
+            <label for="f-time">Arriving <select id="f-time"><option value="all">Any time</option><option value="am">8 am to noon</option><option value="pm">Noon to 5 pm</option><option value="eve">5 pm to 11 pm</option></select></label>
+            <label for="f-day">Day <select id="f-day"><option value="all">Any day</option><option value="0">Weekday</option><option value="1">Weekend</option></select></label>
+          </div>
+          <div class="kpis" aria-live="polite">
+            <div class="kpi"><b id="k-trips">0</b><span>parking trips in this segment</span></div>
+            <div class="kpi"><b id="k-full">0</b><span>full on arrival today</span></div>
+            <div class="kpi"><b id="k-listed">0</b><span>of trips go to listed lots today</span></div>
+          </div>
+          <div class="scroll">
+            <table id="cmp" aria-label="Today against confidence labels">
+              <thead><tr><th>Per 1,000 parking trips</th><th class="n">Today</th><th class="n">With labels</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="team-grid">
+        <div class="panel">
+          <div class="panel-bar">Wasted trips by the lot picked today <span>internal</span></div>
+          <div class="panel-body">
+            <div class="legend" aria-hidden="true"><span><i style="background:var(--today)"></i>Today</span><span><i style="background:var(--accent)"></i>With labels</span></div>
+            <div class="hbars" id="hbars" role="img" aria-label="Wasted trips per 1,000 by lot type"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-bar">Is the "often full" estimate right? <span>internal</span></div>
+          <div class="panel-body">
+            <div class="scroll">
+              <table aria-label="Estimate checked on later weeks">
+                <thead><tr><th>Label shown</th><th class="n">Lot-hours</th><th class="n">Predicted full</th><th class="n">Full in weeks 5 to 8</th></tr></thead>
+                <tbody id="est"></tbody>
+              </table>
+            </div>
+            <p class="note">Non-live lots only. Learned from weeks 1 to 4 of hourly counts, checked on weeks 5 to 8.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-bar">Check the numbers <span>source</span></div>
+        <div class="panel-body verify">
+          <p>Sample lots, hourly counts and simulated trips in CSV, counted by these Postgres queries.</p>
+          <ul>
+            <li><a href="https://github.com/Aditya2705gupta/park-is-that-spot-actually-free-a-parking-con/blob/main/sql/queries.sql#L15-L26" target="_blank" rel="noopener">Today against labels SQL</a></li>
+            <li><a href="https://github.com/Aditya2705gupta/park-is-that-spot-actually-free-a-parking-con/blob/main/sql/queries.sql#L28-L43" target="_blank" rel="noopener">Wasted trips by lot type SQL</a></li>
+            <li><a href="https://github.com/Aditya2705gupta/park-is-that-spot-actually-free-a-parking-con/blob/main/sql/queries.sql#L45-L52" target="_blank" rel="noopener">Where trips move SQL</a></li>
+            <li><a href="https://github.com/Aditya2705gupta/park-is-that-spot-actually-free-a-parking-con/blob/main/sql/queries.sql#L54-L75" target="_blank" rel="noopener">Estimate check SQL</a></li>
+            <li><a href="https://github.com/Aditya2705gupta/park-is-that-spot-actually-free-a-parking-con/blob/main/data/trips.csv" target="_blank" rel="noopener">data/trips.csv</a>, <a href="https://github.com/Aditya2705gupta/park-is-that-spot-actually-free-a-parking-con/blob/main/data/outcomes.csv" target="_blank" rel="noopener">data/outcomes.csv</a>, <a href="https://github.com/Aditya2705gupta/park-is-that-spot-actually-free-a-parking-con/blob/main/data/lots.csv" target="_blank" rel="noopener">data/lots.csv</a>, <a href="https://github.com/Aditya2705gupta/park-is-that-spot-actually-free-a-parking-con/blob/main/data/lot_hours.csv" target="_blank" rel="noopener">data/lot_hours.csv</a></li>
+          </ul>
+        </div>
+      </div>
     </section>
   </main>
 
   <dialog id="intro" aria-labelledby="intro-title">
-    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Is that spot actually free: a parking confidence label before I drive there</h2>
+    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Say how fresh a lot's availability is before the driver leaves</h2>
     <dl id="intro-body"></dl>
-    <form method="dialog" style="margin-top:16px"><button class="btn btn-blue">Try it</button></form>
+    <form method="dialog" style="margin-top:16px"><button class="btn btn-accent">Try it</button></form>
   </dialog>
+  <script src="data.js"></script>
   <script>
     // Intro dialog from project.json (copied next to this page by check.sh); shown once per browser.
     const intro = document.getElementById("intro");
     fetch("project.json").then((r) => r.json()).then(({ intro: i }) => {
       const rows = [["The problem", i.problem], ["Evidence", i.evidence], ["What this does", i.solution], ["Try first", i.tryFirst]];
-      document.getElementById("intro-body").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd></dd>`).join("");
+      document.getElementById("intro-body").innerHTML = rows.map(() => "<dt></dt><dd></dd>").join("");
+      document.querySelectorAll("#intro-body dt").forEach((dt, n) => (dt.textContent = rows[n][0]));
       document.querySelectorAll("#intro-body dd").forEach((dd, n) => (dd.textContent = rows[n][1]));
-      if (!localStorage.getItem("introSeen")) { intro.showModal(); localStorage.setItem("introSeen", "1"); }
+      if (!navigator.webdriver && !localStorage.getItem("introSeen")) { intro.showModal(); localStorage.setItem("introSeen", "1"); }
     }).catch(() => {});
     document.getElementById("about").onclick = () => intro.showModal();
+    const $ = (id) => document.getElementById(id);
+    const fmt = (v, d = 0) => v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
 
+    // ---- Shared sums over ROWS (data.js): the same maths as policy_compare in sql/queries.sql ----
+    // ROWS: [city, hour, weekend, today band, outcome, minutes, labels band, outcome, minutes]
+    function sums(rows, off) {
+      const n = rows.length || 1;
+      const per1k = (f) => 1000 * rows.filter(f).length / n;
+      const min = rows.reduce((s, r) => s + r[off + 2], 0) / n;
+      return {
+        full: per1k((r) => r[off + 1] !== 0), wasted: per1k((r) => r[off + 1] === 2), hold: per1k((r) => r[off + 1] === 1),
+        min: 1000 * min, fuel: 1000 * min * FUEL_INR_PER_MIN,
+        repeat: 100 * rows.reduce((s, r) => s + REPEAT[OUTCOMES[r[off + 1]]], 0) / n,
+        listed: 100 * rows.filter((r) => r[off] === 2).length / n,
+      };
+    }
+    const T0 = sums(ROWS, 3), F0 = sums(ROWS, 6);
+    $("s-num").textContent = fmt(F0.wasted);
+    $("s-sub").textContent = `against ${fmt(T0.wasted)} today. Simulation of ${fmt(ROWS.length)} parking trips, synthetic`;
+
+    // ---- Customer view: the three lots at one destination (EXAMPLE in data.js, from the hourly counts) ----
+    const E = EXAMPLE, LOTS = E.lots, ND = E.weekend_days;
+    const LIVE = LOTS.findIndex((l) => l.band === "live");
+    const HOUR_TXT = { 11: "11 am", 15: "3 pm", 19: "7 pm" };
+    const ICON = {
+      live: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>',
+      clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+      info: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+      alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+      walk: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 22 2l-9 19-2-8Z"/></svg>',
+    };
+    let mode = "labels", hour = 19, pick = null, hold = true, stage = "list", reported = false, path = null;
+    const wordsFull = (k) => k === 0 ? `Had space on all of the last ${ND} weekend days at ${HOUR_TXT[hour]}` : `Full on ${k} of the last ${ND} weekend days at ${HOUR_TXT[hour]}`;
+    function isFull(i) {   // the most likely outcome on arrival, from the last 8 weekend days
+      const h = LOTS[i].hours[hour];
+      return LOTS[i].band === "live" ? h.free === 0 : (reported && i === pick) || h.full_days / ND >= 0.5;
+    }
+    const canHold = (i) => mode === "labels" && LOTS[i].band !== "live" && LIVE >= 0 && LOTS[LIVE].hours[hour].free > 0;
+    function confLines(i) {
+      const l = LOTS[i], h = l.hours[hour];
+      if (l.band === "live") return h.free > 0 ? `<div class="conf live">${ICON.live}<span><b>Live: ${h.free} spots free</b>, updated 4 min ago</span></div>`
+        : `<div class="conf full">${ICON.live}<span><b>Live: full now</b>, updated 4 min ago</span></div>`;
+      if (reported && i === pick) return `<div class="conf full">${ICON.alert}<span><b>Reported full by a driver just now</b></span></div>`;
+      const risky = h.full_days / ND >= 0.5, recent = l.band === "confirmed";
+      const head = recent ? "<b>Recently confirmed:</b> last car entry 25 min ago" : "<b>Not live:</b> last confirmed 3 days ago";
+      return `<div class="conf ${risky ? "risk" : recent ? "recent" : "listed"}">${risky ? ICON.alert : recent ? ICON.clock : ICON.info}<span>${head}<br>${wordsFull(h.full_days)}</span></div>`;
+    }
+    function card(l, i) {
+      const priceNote = mode === "labels" ? `<span class="grey">Price confirmed ${l.band === "listed" ? "3 days ago" : "today"}</span>` : "";
+      const todayNote = mode === "today" && l.band !== "live" ? `<span class="grey">${ICON.info} Booking is not available. Park as per availability</span>` : "";
+      return `<div class="lot lot-${"ABC"[i]}">
+        <div class="lot-top"><h3>${l.lot_name}</h3><span class="pill">${ICON.walk} ${l.walk_min} min walk</span></div>
+        ${mode === "labels" ? confLines(i) : todayNote}
+        <div class="lot-row"><div><div class="price">₹${l.price_per_hour}/hr</div>${priceNote}</div><button class="abtn go" data-i="${i}">Directions</button></div>
+      </div>`;
+    }
+    function sheet() {
+      const l = LOTS[pick], h = l.hours[hour];
+      let line = "";
+      if (mode === "labels") line = l.band === "live" ? `<div class="conf live">${ICON.live}<span><b>Live availability</b>, updated 4 min ago. ₹${l.price_per_hour}/hour, confirmed today.</span></div>`
+        : `<div class="conf ${h.full_days / ND >= 0.5 ? "risk" : "listed"}">${ICON.info}<span><b>Availability not live</b>, last confirmed ${l.band === "listed" ? "3 days ago" : "25 min ago"}. ${wordsFull(h.full_days)}.</span></div>`;
+      const holdBox = canHold(pick) ? `<label class="hold" for="holdbox"><input type="checkbox" id="holdbox" ${hold ? "checked" : ""}><span><b>Hold a backup spot at ${LOTS[LIVE].lot_name}</b><small>Free for 15 minutes. Used only if this lot is full.</small></span></label>` : "";
+      return `<div class="scrim"><div class="sheet" role="dialog" aria-label="Drive to ${l.lot_name}"><h3>${l.lot_name}</h3>${line}${holdBox}
+        <button class="abtn wide pulse" id="start">Start drive</button><button class="alink" id="back">Pick another lot</button></div></div>`;
+    }
+    function result() {
+      const l = LOTS[pick], b = LIVE >= 0 ? LOTS[LIVE] : null;
+      if (stage === "done" && path === "parked") return `<div class="res ok"><h3>Parked at ${l.lot_name}</h3><p>₹${l.price_per_hour}/hour.${hold && canHold(pick) ? " Your backup hold was released." : ""}</p></div>`;
+      if (stage === "done" && path === "backup") return `<div class="res ok"><h3>Parked at ${b.lot_name}</h3><p>Your held spot, about ${fmt(MIN_LOST.backup_hold, 1)} minutes from the full lot. ₹${b.price_per_hour}/hour.</p></div>`
+        + (reported ? `<div class="toast">Thanks. Other drivers now see "Reported full by a driver just now".</div>` : `<button class="aout" id="report">Report full on arrival</button>`);
+      if (stage === "done" && path === "searched") return `<div class="res bad"><h3>Still looking for parking</h3><p>Back on the search screen. Drivers lose about ${fmt(MIN_LOST.searched, 1)} minutes circling to another lot.</p></div>`;
+      if (mode === "labels" && hold && canHold(pick)) return `<div class="res warn"><h3>${l.lot_name} is full</h3><p>Your backup at ${b.lot_name} is held until 7:15 pm.</p></div>
+        <button class="abtn wide pulse" id="to-backup">Go to my backup spot</button>`;
+      return `<div class="res bad"><h3>No space at ${l.lot_name}</h3><p>${mode === "today" ? "The app showed no sign this lot fills up." : "No spot was held."}</p></div><button class="abtn wide pulse" id="search">Find another lot</button>`;
+    }
+    function log() {
+      const items = [];
+      if (pick !== null) items.push(["on", `Picked ${LOTS[pick].lot_name}, ₹${LOTS[pick].price_per_hour}/hr`, ""]);
+      if (stage === "arrived" || stage === "done") {
+        items.push(["on", "Drove there", ""]);
+        items.push(path === "parked" ? ["good", "Arrived: space free", "0 min"] : ["bad", "Arrived: lot full", ""]);
+        if (path === "backup") items.push(["good", "Parked at the held backup spot", `${fmt(MIN_LOST.backup_hold, 1)} min`]);
+        if (path === "searched") items.push(["bad", "Circled to find another lot", `${fmt(MIN_LOST.searched, 1)} min`]);
+      }
+      $("log").innerHTML = items.map(([c, t, m]) => `<li class="${c}"><span>${t}</span><span>${m}</span></li>`).join("");
+      $("lost").textContent = `${fmt(path === "backup" ? MIN_LOST.backup_hold : path === "searched" ? MIN_LOST.searched : 0, path ? 1 : 0)} min`;
+    }
+    function render() {
+      $("ph-dest").textContent = E.dest + " (synthetic)";
+      $("ph-when").textContent = `Sat, arriving ${HOUR_TXT[hour]}`;
+      $("ph-clock").textContent = { 11: "10:40", 15: "2:40", 19: "6:40" }[hour];
+      const order = LOTS.map((l, i) => i).sort((a, b) => LOTS[a].price_per_hour - LOTS[b].price_per_hour);
+      const list = `<p class="ph-h">${LOTS.length} parking sites near ${E.dest}</p><span class="grey">Sorted by price</span>` + order.map((i) => card(LOTS[i], i)).join("");
+      $("screen").innerHTML = stage === "list" || stage === "sheet" ? list : result();
+      $("overlay").innerHTML = stage === "sheet" ? sheet() : "";
+      log();
+      const tip = stage === "list" ? (mode === "labels"
+          ? (hour === 19 ? `Each card now says how fresh its availability is. Tap "Directions" on the cheapest lot, ${LOTS[2].lot_name}.` : `Compare the labels at ${HOUR_TXT[hour]}, then try 7 pm, when the cheap lot fills up.`)
+          : `Today's cards show price and distance only. Tap "Directions" on the cheapest lot, ${LOTS[2].lot_name}.`)
+        : stage === "sheet" ? (canHold(pick) ? `Leave the backup hold on and tap "Start drive".` : `Tap "Start drive".`)
+        : stage === "arrived" ? (mode === "labels" && hold && canHold(pick) ? `The lot is full, but a spot is held. Tap "Go to my backup spot".` : `The lot is full. Tap "Find another lot" and count the minutes.`)
+        : path === "backup" ? (reported ? `Done. Now switch to "Today's app" and drive to the same lot.` : `Parked in about ${fmt(MIN_LOST.backup_hold, 1)} minutes. Tap "Report full on arrival" to warn the next driver.`)
+        : path === "searched" ? (mode === "today" ? `That is a wasted trip. Switch to "With confidence labels" to compare.` : `Turn the backup hold on next time.`)
+        : `Parked. Change the arrival time to see when the labels matter.`;
+      $("howto").innerHTML = "<b>How to try it</b>";
+      $("howto").append(tip);
+      document.querySelectorAll(".go").forEach((b) => (b.onclick = () => { pick = +b.dataset.i; stage = "sheet"; path = null; track("step_done", { step: "pick_" + LOTS[pick].band, mode }); render(); }));
+      if ($("holdbox")) $("holdbox").onchange = (e) => { hold = e.target.checked; track("feature_used", { feature: "backup_hold_" + (hold ? "on" : "off") }); render(); };
+      if ($("back")) $("back").onclick = () => { stage = "list"; pick = null; render(); };
+      if ($("start")) $("start").onclick = () => {
+        stage = isFull(pick) ? "arrived" : "done"; if (stage === "done") path = "parked";
+        track("step_done", { step: "drive", mode, full: isFull(pick) }); render(); $("ph-scroll").scrollTop = 0;
+      };
+      if ($("to-backup")) $("to-backup").onclick = () => { stage = "done"; path = "backup"; track("feature_used", { feature: "backup_hold_used" }); render(); };
+      if ($("search")) $("search").onclick = () => { stage = "done"; path = "searched"; track("step_done", { step: "searched", mode }); render(); };
+      if ($("report")) $("report").onclick = () => { reported = true; track("feature_used", { feature: "report_full" }); render(); };
+    }
+    function restart() { pick = null; hold = true; stage = "list"; reported = false; path = null; render(); }
+    $("restart").onclick = restart;
+    document.querySelectorAll("input[name=mode]").forEach((r) => (r.onchange = () => { mode = r.value; track("step_done", { step: "mode_" + mode }); restart(); }));
+    document.querySelectorAll("input[name=hour]").forEach((r) => (r.onchange = () => { hour = +r.value; track("feature_used", { feature: "hour_" + hour }); restart(); }));
+    $("ex-note").textContent = `The phone shows the most likely outcome: each lot's hourly counts on the last ${ND} weekend days (synthetic). Minutes lost are the simulation's averages.`;
+    render();
+
+    // ---- One switch between the customer view (default) and the Park+ team view ----
+    function showView(which) {
+      const team = which === "team";
+      $("cust").hidden = team; $("team").hidden = !team;
+      $("viewtoggle").setAttribute("aria-checked", team);
+      document.querySelector(".side-c").classList.toggle("on", !team);
+      document.querySelector(".side-t").classList.toggle("on", team);
+      $("live-hint").textContent = team ? "Change the city, lot, time or day: every number recomputes from the sample trips." : "Pick a lot in the phone and drive there.";
+      track("feature_used", { feature: "switch_view", view: which });
+    }
+    $("viewtoggle").onclick = () => showView($("team").hidden ? "team" : "cust");
+    document.querySelectorAll(".viewswitch .side").forEach((e) => (e.onclick = () => showView(e.dataset.view)));
+    if (location.hash === "#team") showView("team");
+
+    function setTheme(dark) {
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      $("themetoggle").setAttribute("aria-checked", dark);
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    }
+    $("themetoggle").onclick = () => setTheme(document.documentElement.dataset.theme !== "dark");
+    setTheme(document.documentElement.dataset.theme === "dark");
+
+    // ---- Team view: filters recompute the comparison from the sample trips ----
+    $("f-city").innerHTML = `<option value="all">All ${CITIES.length} metros</option>` + CITIES.map((c, i) => `<option value="${i}">${c}</option>`).join("");
+    $("src-note").textContent = `Synthetic, not Park+ data: ${fmt(ROWS.length)} sample parking trips over 4 weeks to ${N_LOTS} lots at 12 destinations in ${CITIES.length} metros. Each trip is played under both versions; occupancy, driver choices and minutes lost are my assumptions.`;
+    const inTime = (h, t) => t === "all" || (t === "am" ? h < 12 : t === "pm" ? h >= 12 && h < 17 : h >= 17);
+    $("est").innerHTML = EST_CHECK.map(([b, n, p, a]) => `<tr><td>${b}</td><td class="n">${fmt(n)}</td><td class="n">${fmt(p, 1)}%</td><td class="n">${fmt(a, 1)}%</td></tr>`).join("");
+
+    function renderTeam() {
+      const c = $("f-city").value, b = $("f-band").value, t = $("f-time").value, d = $("f-day").value;
+      const rows = ROWS.filter((r) => (c === "all" || r[0] === +c) && (b === "all" || r[3] === +b) && inTime(r[1], t) && (d === "all" || r[2] === +d));
+      const T = sums(rows, 3), F = sums(rows, 6);
+      $("k-trips").textContent = fmt(rows.length);
+      $("k-full").textContent = fmt(T.full / 10, 1) + "%";
+      $("k-listed").textContent = fmt(T.listed, 1) + "%";
+      const lines = [
+        ["Full on arrival", T.full, F.full, (v) => fmt(v, 1), true],
+        ["Wasted trips (full, no backup)", T.wasted, F.wasted, (v) => fmt(v, 1), true],
+        ["Saved by a backup hold", T.hold, F.hold, (v) => fmt(v, 1), null],
+        ["Minutes lost", T.min, F.min, (v) => fmt(v), true],
+        ["Fuel burnt, ₹", T.fuel, F.fuel, (v) => "₹" + fmt(v), true],
+        ["30-day repeat rate", T.repeat, F.repeat, (v) => fmt(v, 1) + "%", false],
+        ["Trips to listed lots (trade-off)", T.listed, F.listed, (v) => fmt(v, 1) + "%", null],
+      ];
+      document.querySelector("#cmp tbody").innerHTML = rows.length ? lines.map(([label, a, f, fm, lowGood]) => {
+        const cls = lowGood === null || Math.abs(a - f) < 1e-9 ? "" : (f < a) === lowGood ? "better" : "worse";
+        return `<tr><td>${label}</td><td class="n">${fm(a)}</td><td class="n ${cls}">${fm(f)}</td></tr>`;
+      }).join("") : `<tr><td colspan="3">No trips in this segment. Pick another city, lot, time or day.</td></tr>`;
+
+      const base = ROWS.filter((r) => (c === "all" || r[0] === +c) && inTime(r[1], t) && (d === "all" || r[2] === +d));
+      const groups = [["Listed lots", 2], ["Recently confirmed lots", 1], ["Live lots", 0]].map(([name, k]) => {
+        const g = base.filter((r) => r[3] === k);
+        return [name, g.length, sums(g, 3).wasted, sums(g, 6).wasted];
+      });
+      const max = Math.max(1, ...groups.flatMap((g) => [g[2], g[3]]));
+      $("hbars").innerHTML = groups.map(([name, n, a, f]) => `<div class="hb"><h3>${name}, ${fmt(n)} trips</h3>
+        <div class="hb-row"><i class="t" style="width:${100 * a / max}%"></i><b>${fmt(a)}</b></div>
+        <div class="hb-row"><i class="f" style="width:${100 * f / max}%"></i><b>${fmt(f)}</b></div></div>`).join("");
+    }
+    ["f-city", "f-band", "f-time", "f-day"].forEach((id) => $(id).addEventListener("change", () => { renderTeam(); track("step_done", { step: "team_" + id }); }));
+    renderTeam();
   </script>
   <script src="guide.js"></script>
   <script>
-    // Step-by-step guide ("Prototype page layout" item 8 in build_project.md): one step per tap of the main
-    // journey, then the view switch and "Check the numbers". See the top of guide.js for the step format.
     Guide.init({
-      reset: () => {},
-      steps: [],
+      reset: () => { showView("cust"); $("m-new").checked = true; $("h-19").checked = true; mode = "labels"; hour = 19; restart();
+        ["f-city", "f-band", "f-time", "f-day"].forEach((id) => ($(id).value = "all")); renderTeam(); },
+      steps: [
+        { el: ".lot-C .go", text: "Tap \"Directions\" on the cheapest lot", why: "Its card says the availability is not live and it was full on most recent weekend evenings.", done: () => mode === "labels" && pick === 2 && stage !== "list" },
+        { el: "#start", text: "Tap \"Start drive\" with the backup hold on", why: "A spot at the live basement lot is held free for 15 minutes, in case this lot is full.", done: () => mode === "labels" && stage === "arrived" },
+        { el: "#to-backup", text: "Tap \"Go to my backup spot\"", why: "The lot was full, but the driver parks a few minutes later instead of circling.", done: () => path === "backup" },
+        { el: "#report", text: "Tap \"Report full on arrival\"", why: "One tap downgrades the label, so the next driver sees it.", done: () => reported },
+        { el: "label[for=m-today]", text: "Now tap \"Today's app\" to compare", why: "The same evening, with cards that show price and distance only.", done: () => mode === "today" },
+        { el: ".lot-C .go", text: "Tap \"Directions\" on the cheapest lot again", why: "Nothing on the card says it fills up at 7 pm.", done: () => mode === "today" && pick === 2 && stage !== "list" },
+        { el: "#start", text: "Tap \"Start drive\"", why: "Watch what happens on arrival.", done: () => mode === "today" && stage !== "sheet" && pick === 2 },
+        { el: "#search", text: "Tap \"Find another lot\"", why: "This is the wasted trip the labels prevent.", done: () => mode === "today" && path === "searched" },
+        { el: "#viewtoggle", text: "Flip this switch to the Park+ team view", why: "What the same sample trips cost under each version.", done: () => !$("team").hidden },
+        { el: "#f-band", text: "Change \"Lot picked today\" to \"Listed\"", why: "Listed lots are where most wasted trips happen today.", done: () => $("f-band").value !== "all" },
+        { el: ".verify", text: "Every number links to its SQL and CSV here", why: "That's the whole prototype. Tap \"Guide me\" any time to go again.", finish: true },
+      ],
     });
   </script>
 </body>

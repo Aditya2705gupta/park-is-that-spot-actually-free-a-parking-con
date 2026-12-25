@@ -1,0 +1,37 @@
+lot_id,dest_id,dest_name,city,dest_type,lot_name,band,price_per_hour,walk_min,capacity
+D01-A,D01,"Mall, Gurugram",Delhi NCR,mall,Mall basement P1,live,60,2,450
+D01-B,D01,"Mall, Gurugram",Delhi NCR,mall,"Open lot, gate 4",confirmed,40,4,140
+D01-C,D01,"Mall, Gurugram",Delhi NCR,mall,Service-lane parking,listed,20,6,50
+D02-A,D02,"Office park, Gurugram",Delhi NCR,office,Tower basement,live,50,1,600
+D02-B,D02,"Office park, Gurugram",Delhi NCR,office,Multi-level lot,confirmed,30,5,220
+D02-C,D02,"Office park, Gurugram",Delhi NCR,office,Roadside lot,listed,20,7,60
+D03-A,D03,"Market, South Delhi",Delhi NCR,market,Market multi-level,confirmed,40,3,260
+D03-B,D03,"Market, South Delhi",Delhi NCR,market,"Open lot, block A",listed,30,2,70
+D03-C,D03,"Market, South Delhi",Delhi NCR,market,Roadside parking,listed,20,4,45
+D04-A,D04,"Mall, Noida",Delhi NCR,mall,Mall basement,live,80,2,520
+D04-B,D04,"Mall, Noida",Delhi NCR,mall,Surface lot,confirmed,50,4,160
+D04-C,D04,"Mall, Noida",Delhi NCR,mall,Open plot opposite,listed,30,7,80
+D05-A,D05,"Office park, Noida",Delhi NCR,office,Campus basement,live,40,2,500
+D05-B,D05,"Office park, Noida",Delhi NCR,office,Surface lot,listed,20,5,120
+D05-C,D05,"Office park, Noida",Delhi NCR,office,Service road,listed,20,8,60
+D06-A,D06,"Mall, Whitefield",Bengaluru,mall,Mall basement,live,70,2,480
+D06-B,D06,"Mall, Whitefield",Bengaluru,mall,Open lot,confirmed,40,5,150
+D06-C,D06,"Mall, Whitefield",Bengaluru,mall,Roadside lot,listed,20,7,55
+D07-A,D07,"Tech park, Outer Ring Road",Bengaluru,office,Tech park basement,live,60,3,650
+D07-B,D07,"Tech park, Outer Ring Road",Bengaluru,office,Pay-and-park lot,confirmed,40,6,180
+D07-C,D07,"Tech park, Outer Ring Road",Bengaluru,office,Service road,listed,20,9,70
+D08-A,D08,"Market, Indiranagar",Bengaluru,market,Multi-level lot,confirmed,50,4,200
+D08-B,D08,"Market, Indiranagar",Bengaluru,market,Side-street lot,listed,30,3,50
+D08-C,D08,"Market, Indiranagar",Bengaluru,market,Roadside parking,listed,20,5,40
+D09-A,D09,"Mall, Lower Parel",Mumbai,mall,Mall basement,live,100,1,400
+D09-B,D09,"Mall, Lower Parel",Mumbai,mall,Multi-level lot,confirmed,60,4,250
+D09-C,D09,"Mall, Lower Parel",Mumbai,mall,Open plot,listed,40,6,60
+D10-A,D10,"Office park, BKC",Mumbai,office,Building basement,live,100,2,550
+D10-B,D10,"Office park, BKC",Mumbai,office,Pay-and-park lot,confirmed,60,5,200
+D10-C,D10,"Office park, BKC",Mumbai,office,Roadside lot,listed,30,8,70
+D11-A,D11,"Market, Bandra",Mumbai,market,Multi-level lot,confirmed,60,4,180
+D11-B,D11,"Market, Bandra",Mumbai,market,Lane parking,listed,40,2,40
+D11-C,D11,"Market, Bandra",Mumbai,market,Roadside parking,listed,30,5,35
+D12-A,D12,"Station area, Andheri",Mumbai,market,Pay-and-park lot,confirmed,40,3,150
+D12-B,D12,"Station area, Andheri",Mumbai,market,Open plot,listed,20,5,80
+D12-C,D12,"Station area, Andheri",Mumbai,market,Roadside parking,listed,20,2,40
